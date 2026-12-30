@@ -1,0 +1,76 @@
+name: macOS Intel
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-intel-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  BLOOD_VERSION: 0.0.26
+
+jobs:
+  # Blood has no compiler for Intel Macs. It translates the app to LLVM IR on
+  # Linux, and Apple's clang builds the app from that on an Intel Mac.
+  translate:
+    name: macOS x86_64 (translate on Linux)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Blood ${{ env.BLOOD_VERSION }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 -o /tmp/install.sh "https://raw.githubusercontent.com/anomalyco/blood/v$BLOOD_VERSION/tools/install/install.sh"
+          sh /tmp/install.sh --version "$BLOOD_VERSION"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Translate the app
+        run: blood build office.main --target macos-x64 --emit ir -o target/macos-x64-ir
+
+      - name: Upload the translated app
+        uses: actions/upload-artifact@v7
+        with:
+          name: macos-x64-ir
+          path: target/macos-x64-ir
+          if-no-files-found: error
+          retention-days: 1
+
+  macos-intel:
+    name: macOS x86_64 (native build, app bundle, smoke test)
+    needs: translate
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download the translated app
+        uses: actions/download-artifact@v8
+        with:
+          name: macos-x64-ir
+          path: target/macos-x64-ir
+
+      - name: Build the app
+        run: python3 scripts/build_macos_app.py --ir target/macos-x64-ir
+
+      - name: Smoke test
+        run: bash scripts/smoke-macos.sh
+
+      - name: Upload the macOS app
+        uses: actions/upload-artifact@v7
+        with:
+          name: blood-office-macos-x86_64
+          path: dist/blood-office-macos-x86_64.zip
+          if-no-files-found: error
+          retention-days: 14

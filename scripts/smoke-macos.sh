@@ -1,19 +1,20 @@
 #!/usr/bin/env bash
-# Test the archive written by scripts/build_macos_app.py.
+# Test the archive that scripts/build_macos_app.py wrote on this kind of Mac.
 set -euo pipefail
 
 cd "$(dirname "${BASH_SOURCE[0]}")/.."
+arch="$(uname -m)"
 out=target/ci-samples
 smoke=target/macos-smoke
 rm -rf "$out" "$smoke"
 mkdir -p "$out" "$smoke"
 
-ditto -x -k dist/blood-office-macos-arm64.zip "$smoke"
+ditto -x -k "dist/blood-office-macos-$arch.zip" "$smoke"
 bundle="$smoke/Blood Office.app"
 app="$bundle/Contents/MacOS/blood-office"
 codesign --verify --strict "$bundle"
 plutil -lint "$bundle/Contents/Info.plist"
-file "$app" | grep "Mach-O 64-bit executable arm64"
+file "$app" | grep "Mach-O 64-bit executable $arch"
 
 version="$(plutil -extract CFBundleShortVersionString raw "$bundle/Contents/Info.plist")"
 "$app" --version | grep -F "Blood Office $version "

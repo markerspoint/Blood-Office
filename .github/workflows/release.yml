@@ -24,9 +24,13 @@ jobs:
     name: Build macOS app
     uses: ./.github/workflows/macos.yml
 
+  macos-intel:
+    name: Build macOS Intel app
+    uses: ./.github/workflows/macos-intel.yml
+
   publish:
     name: Publish GitHub release
-    needs: [build, linux, macos]
+    needs: [build, linux, macos, macos-intel]
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -54,6 +58,13 @@ jobs:
           name: blood-office-macos-arm64
           path: dist
 
+      - name: Download macOS Intel app
+        if: needs.macos-intel.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          name: blood-office-macos-x86_64
+          path: dist
+
       - name: Assemble release archive
         run: |
           set -euo pipefail
@@ -67,7 +78,7 @@ jobs:
             cd dist
             zip -r -X blood-office-windows-x86_64.zip blood-office-windows-x86_64 >/dev/null
             shopt -s nullglob
-            sha256sum blood-office-windows-x86_64.zip "blood-office-${GITHUB_REF_NAME}.exe" blood-office-linux-x86_64.* blood-office-macos-arm64.* > SHA256SUMS.txt
+            sha256sum blood-office-windows-x86_64.zip "blood-office-${GITHUB_REF_NAME}.exe" blood-office-linux-x86_64.* blood-office-macos-*.zip > SHA256SUMS.txt
           )
           ls -lh dist/blood-office-windows-x86_64.zip "dist/blood-office-${GITHUB_REF_NAME}.exe" dist/SHA256SUMS.txt
           cat dist/SHA256SUMS.txt
@@ -100,11 +111,12 @@ jobs:
           | `blood-office-linux-x86_64.AppImage` | Linux x64 build in one file: make it executable and run it |
           | `blood-office-linux-x86_64.tar.gz` | The same Linux binary with its library, menu entry and icon |
           | `blood-office-macos-arm64.zip` | `Blood Office.app` for Apple Silicon Macs, not notarised |
+          | `blood-office-macos-x86_64.zip` | `Blood Office.app` for Intel Macs, not notarised |
           | `SHA256SUMS.txt` | SHA-256 checksums of the files above |
 
           Verify the download with `certutil -hashfile blood-office-windows-x86_64.zip SHA256` on Windows, or `sha256sum -c SHA256SUMS.txt` on Linux and macOS.
 
-          **Requirements:** Windows 10/11 x86-64 with Direct3D 12 (hardware GPU or the built-in WARP software adapter), Linux x86-64 with glibc 2.34 and a Vulkan driver, or macOS 15+ on Apple Silicon. Blood is pre-alpha and pinned to `0.0.26`.
+          **Requirements:** Windows 10/11 x86-64 with Direct3D 12 (hardware GPU or the built-in WARP software adapter), Linux x86-64 with glibc 2.34 and a Vulkan driver, or macOS 15+ on Apple Silicon or Intel. Blood is pre-alpha and pinned to `0.0.26`.
           """
           print(body + footer)
           PY
@@ -116,7 +128,7 @@ jobs:
           set -euo pipefail
           tag="${GITHUB_REF_NAME}"
           shopt -s nullglob
-          assets=(dist/blood-office-windows-x86_64.zip "dist/blood-office-${tag}.exe" dist/blood-office-linux-x86_64.* dist/blood-office-macos-arm64.* dist/SHA256SUMS.txt)
+          assets=(dist/blood-office-windows-x86_64.zip "dist/blood-office-${tag}.exe" dist/blood-office-linux-x86_64.* dist/blood-office-macos-*.zip dist/SHA256SUMS.txt)
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             gh release upload "$tag" "${assets[@]}" --repo "$GITHUB_REPOSITORY" --clobber
             gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --title "Blood Office ${tag}" --notes-file dist/RELEASE_NOTES.md

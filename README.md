@@ -115,10 +115,11 @@ Rendered by Blood Office's native Direct3D 12 + DirectWrite pipeline (1440×900 
 | Windows x64 (10/11, Direct3D 12) | `blood-office-windows-x86_64.zip`, `blood-office-v0.16.0.exe` | Stable |
 | Linux x86-64 (glibc 2.34+, Vulkan) | `blood-office-linux-x86_64.AppImage`, `blood-office-linux-x86_64.tar.gz` | Stable — file dialogs need `xdg-desktop-portal` |
 | macOS arm64 (15+, Metal) | `blood-office-macos-arm64.zip` | Verified — not notarised, [open it once by hand](#macos-build) |
+| macOS x86-64 (15+, Metal) | `blood-office-macos-x86_64.zip` | Tested in CI on an Intel Mac, in releases after 0.16.0 — not notarised, [open it once by hand](#macos-build) |
 
 ### macOS build
 
-Unzip `blood-office-macos-arm64.zip` and move `Blood Office.app` to Applications. The app is not signed with an Apple Developer ID, so macOS blocks the first launch of a downloaded copy: try to open it once, then choose **Open Anyway** in System Settings → Privacy & Security.
+Unzip `blood-office-macos-arm64.zip` on Apple Silicon, or `blood-office-macos-x86_64.zip` on an Intel Mac, and move `Blood Office.app` to Applications. The app is not signed with an Apple Developer ID, so macOS blocks the first launch of a downloaded copy: try to open it once, then choose **Open Anyway** in System Settings → Privacy & Security.
 
 Open documents from inside the app. Double-clicking a document in Finder does not open it in Blood Office yet.
 
@@ -238,6 +239,7 @@ On Ubuntu 22.04 or newer, `scripts/linux-build-deps.sh` installs what the build 
 Use the standard Blood flow (`blood pkg lock && blood test --engine vm --all-reaching && blood build office.main -o blood-office`) with upstream `pkg/ui` requirements:
 
 - **macOS 15+ Apple Silicon:** Xcode Command Line Tools 16.3+. `python3 scripts/build_macos_app.py` writes `Blood Office.app` and `blood-office-macos-arm64.zip` to `dist/`, and `scripts/smoke-macos.sh` tests them.
+- **macOS 15+ Intel:** Xcode Command Line Tools 16.3+. Blood has no compiler for Intel Macs, so run `blood build office.main --target macos-x64 --emit ir -o target/macos-x64-ir` on Linux or Apple Silicon and copy that folder over. On the Intel Mac, `python3 scripts/build_macos_app.py --ir target/macos-x64-ir` then writes `Blood Office.app` and `blood-office-macos-x86_64.zip`.
 - **Linux x86-64:** Clang 19+, a Vulkan driver, `wgpu-native` v29, and development packages for Wayland, XCB, xkbcommon, FreeType, HarfBuzz, Fontconfig, and D-Bus.
 
 Native file dialogs and links go through `ui.desktop` on Windows and macOS, and through `xdg-desktop-portal` on Linux, so the desktop's own file chooser opens. Linux needs the portal service and a file chooser backend, which GNOME and KDE install by default.
