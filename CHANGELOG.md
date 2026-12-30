@@ -4,6 +4,12 @@ All notable changes to Blood Office are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **macOS app for Intel Macs:** `scripts/build_macos_app.py --arch x86_64` cross-compiles `Blood Office.app` on Apple Silicon, CI tests it on an Intel Mac, and releases carry it as `blood-office-macos-x86_64.zip` (macOS 15+). A failure there does not hold back the other downloads.
+
 ## [0.16.0] - 2026-12-29
 
 ### Added

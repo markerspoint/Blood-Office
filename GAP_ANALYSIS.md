@@ -357,6 +357,7 @@ Landed in 0.11.0:
 ## 0.15.0 — macOS support
 
 - **macOS arm64:** `scripts/build_macos_app.py` builds `Blood Office.app` and `blood-office-macos-arm64.zip`; `scripts/smoke-macos.sh` tests the archive. This replaces the `macos-local` branch.
+- **macOS x86-64:** Blood has no compiler for Intel Macs, so `scripts/build_macos_app.py --arch x86_64` cross-compiles `blood-office-macos-x86_64.zip` on Apple Silicon and `.github/workflows/macos-intel.yml` tests it on an Intel Mac. Not in 0.15.0 or 0.16.0.
 - **Opening documents from Finder — BLOCKED:** Blood's `ui` shell does not pass on macOS open-file events, so the app declares no document types.
 - **Notarisation — not done:** it needs an Apple Developer ID. The app is signed ad hoc.
 

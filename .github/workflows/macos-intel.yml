@@ -1,0 +1,65 @@
+name: macOS Intel
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-intel-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  BLOOD_VERSION: 0.0.26
+
+jobs:
+  # Blood has no compiler for Intel Macs, so the app is cross-compiled on Apple
+  # Silicon and then tested on an Intel Mac.
+  build:
+    name: macOS x86_64 (cross build, app bundle)
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Install Blood ${{ env.BLOOD_VERSION }}
+        run: |
+          set -euo pipefail
+          curl -fsSL --retry 4 -o /tmp/install.sh "https://raw.githubusercontent.com/anomalyco/blood/v$BLOOD_VERSION/tools/install/install.sh"
+          sh /tmp/install.sh --version "$BLOOD_VERSION"
+          echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
+
+      - name: Build the app
+        run: python3 scripts/build_macos_app.py --arch x86_64
+
+      - name: Upload the macOS app
+        uses: actions/upload-artifact@v7
+        with:
+          name: blood-office-macos-x86_64
+          path: dist/blood-office-macos-x86_64.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  smoke:
+    name: macOS x86_64 (smoke test on Intel)
+    needs: build
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Download the macOS app
+        uses: actions/download-artifact@v8
+        with:
+          name: blood-office-macos-x86_64
+          path: dist
+
+      - name: Smoke test
+        run: bash scripts/smoke-macos.sh x86_64
