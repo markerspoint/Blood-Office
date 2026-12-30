@@ -2,7 +2,7 @@ name: macOS Intel
 
 on:
   push:
-    branches: [main]
+    branches: [main, "ci/**"]
   pull_request:
   workflow_dispatch:
   workflow_call:
@@ -74,3 +74,16 @@ jobs:
           path: dist/blood-office-macos-x86_64.zip
           if-no-files-found: error
           retention-days: 14
+
+      - name: Read the text in the rendered pictures
+        if: always()
+        run: xcrun swift ci-probe/read.swift target/macos-smoke/writer.png target/macos-smoke/calc.png target/macos-smoke/slides.png
+
+      - name: Open the app in a real window
+        if: always()
+        run: |
+          open "target/macos-smoke/Blood Office.app"
+          sleep 15
+          ps ax -o pid,etime,rss,command | grep '[b]lood-office' && echo "WINDOW still running after 15 s"
+          screencapture -x /tmp/screen.png && xcrun swift ci-probe/read.swift /tmp/screen.png || true
+          ls ~/Library/Logs/DiagnosticReports 2>/dev/null | grep -i blood || echo "no crash report"
